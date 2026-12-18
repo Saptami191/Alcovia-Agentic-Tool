@@ -3,6 +3,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+from jsonschema import Draft202012Validator
 
 from app.main import create_app
 from app.store import DATA, Store
@@ -77,8 +78,12 @@ async def test_docs(api, store):
     docs = await api.get("/openapi.json")
     assert store.sessions["S010"]["internal_note"] not in docs.text
     assert store.faqs["F020"]["answer"] not in docs.text
-    for tool, sample in zip(catalog, samples):
+    for tool, sample in zip(catalog, samples, strict=True):
         schema = tool["parameters"]
+        Draft202012Validator.check_schema(schema)
+        Draft202012Validator(schema, format_checker=Draft202012Validator.FORMAT_CHECKER).validate(
+            sample["request"]["args"]
+        )
         assert schema["additionalProperties"] is False
         assert set(schema.get("required", [])) == set(sample["request"]["args"]) - {"from", "to", "status"}
         route = docs.json()["paths"]["/tools/" + tool["name"]]["post"]
@@ -221,6 +226,25 @@ F019|Who can see student data?|How secure is my personal information?
 F022|What are WhatsApp support hours?|When is WhatsApp available?
 F023|Do we receive certificates?|Certificate after completion?
 F024|Help with college applications?|Can you help me apply to university?"""
+
+
+async def test_older_policy_cannot_replace_newer_answer(api, store, monkeypatch):
+    # The supplied file places both superseded entries first. Reverse that order.
+    monkeypatch.setattr(store, "faqs", dict(reversed(store.faqs.items())))
+    for query, current in [("Refund policy", "F018"), ("Rescheduling", "F017")]:
+        result = await call(api, "search_faqs", query=query)
+        assert [row["faq_id"] for row in result["data"]["results"]] == [current]
+
+
+@pytest.mark.parametrize("query,expected", [
+    ("How long does the programme last?", "F001"),
+    ("How much notice is required for a session?", "F017"),
+])
+async def test_implicit_policy_queries(api, store, query, expected):
+    result = await call(api, "search_faqs", query=query)
+    first = result["data"]["results"][0]
+    assert first["faq_id"] == expected
+    assert first["answer"] == store.faqs[expected]["answer"]
 
 
 async def test_current_policies(api, store):

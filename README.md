@@ -2,30 +2,39 @@
 
 [![Tests](https://github.com/Saptami191/Alcovia-Agentic-Tool/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Saptami191/Alcovia-Agentic-Tool/actions/workflows/ci.yml)
 
-FastAPI exposes eight tools for teens, parents and coaches to read programme records, move sessions, request coach help and leave feedback.
-
-**Hosted demo** — pending deployment.
+Eight FastAPI tools let teens, parents and coaches read records, move sessions, request help and leave feedback. Hosted demo pending.
 
 ## Run locally
 
 Use Python 3.14 in an activated virtual environment from the repository root.
 
 ```sh
-python -m pip install -r requirements-dev.txt
+python -m pip install --only-binary=:all: -r requirements-dev.txt
 python -m uvicorn app.main:app
 ```
 
-Open [Swagger UI](http://127.0.0.1:8000/docs) to try sample calls. [GET /tools](http://127.0.0.1:8000/tools) lists argument schemas. Send `caller_id`, `role` and `args` to `POST /tools/{tool_name}`.
-
-**93 tests passed locally.** Run `python -m pytest -q` to repeat the suite.
+Try [Swagger UI](http://127.0.0.1:8000/docs) or inspect [GET /tools](http://127.0.0.1:8000/tools). Run `python -m pytest -q`. Locally, 97 tests passed with 100% application line and branch coverage.
 
 ## Decisions
 
-- The registry generates routes and schemas from the same models. Access is limited to self or reciprocal family and coach links. Responses omit contacts and internal notes. Internal FAQs have no explicit caller entitlement, so all roles see only public entries.
-- The store uses `meta.json` for time. It collapses identical S057 rows, parses day-first log dates and verifies L010’s student against its coach. Roadmaps are dated snapshots. L057 disputes ST002’s prototype completion. ST015 has no roadmap.
-- Session lists compare instants. Past includes stale S006. Only unfiltered history includes cancellations. FAQ search favors the newest matching question and asks for clarification on ambiguity.
-- F017’s 12-hour notice applies to the original booking. Active students get three successful moves per IST action month across callers. New slots must be future, avoid student and mentor overlaps and stay outside 30 Dec 2026 through 3 Jan 2027 IST. Existing S068 remains visible.
+- Shared models drive routes and schemas. Access requires self or reciprocal family or coach links. Projections omit contacts and private notes. FAQ search uses the newest public policy and clarifies ambiguity.
+- The store uses `meta.json` time, deduplicates S057, parses day-first dates and verifies L010’s owner. L057 contradicts ST002’s roadmap snapshot. ST015 lacks a roadmap. S006 is past. Only unfiltered history includes cancellations.
+- F017 requires 12 hours’ notice on the original booking. Active students get three moves per IST action month across callers. Future slots must avoid student and mentor overlaps and the 30 Dec 2026–3 Jan 2027 break. S068 stays visible.
+
+## CI/CD
+
+Pushes and PRs run these checks, including contract tests, branch reporting and a 95% line gate. Render is configured to wait for checks on `main`.
+
+```sh
+python -m pip check
+python scripts/check_repo.py
+python -m ruff check app tests scripts
+python -m bandit -r app
+python -m coverage run --branch --source=app -m pytest -q
+python scripts/check_coverage.py
+python -m pip_audit --strict --local
+```
 
 ## Shared synthetic demo
 
-Anyone can assert a demo identity. Use fictional text only. Actions send nothing externally. One worker on one instance serializes updates and replays `actions_log.jsonl` on restart. Retries can duplicate submissions. Ephemeral hosting may lose state. `POST /reset` restores bookings and clears everyone’s actions and quotas.
+Run `python scripts/smoke.py https://YOUR-HOST` for read-only checks. Caller identity is trusted. Use fictional text only. Actions send nothing externally. One worker replays `actions_log.jsonl` if storage survives restart. Retries can duplicate actions. `POST /reset` clears shared state for everyone.

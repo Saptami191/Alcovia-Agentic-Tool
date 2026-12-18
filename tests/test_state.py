@@ -118,6 +118,28 @@ async def test_write_failure(client, store, monkeypatch, operation):
     verify_replay(store)
 
 
+async def test_short_write_preserves_last_commit(client, store, monkeypatch):
+    assert (await client.post(MOVE, json=booking()[1])).json()["ok"]
+    original = store.journal_path.read_bytes()
+    make_temp = journal.NamedTemporaryFile
+
+    def short_writer(**kwargs):
+        tmp = make_temp(**kwargs)
+        write = tmp.write
+        tmp.write = lambda content: write(content[:-1])
+        return tmp
+
+    with monkeypatch.context() as patch:
+        patch.setattr(journal, "NamedTemporaryFile", short_writer)
+        response = await client.post(MOVE, json=booking(hour=11)[1])
+    assert response.status_code == 500 and response.json()["ok"] is False
+    assert store.journal_path.read_bytes() == original
+    assert not list(store.journal_path.parent.glob(store.journal_path.name + ".*"))
+    verify_replay(store)
+    assert (await client.post(MOVE, json=booking(hour=11)[1])).json()["ok"]
+    assert len(store.events) == 2
+
+
 async def test_corrupt_recovery(client, store):
     await client.post(MOVE, json=booking()[1])
     path = store.journal_path

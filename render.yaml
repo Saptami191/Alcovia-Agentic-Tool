@@ -2,6 +2,8 @@ services:
   - type: web
     name: alcovia-agentic-tool
     runtime: python
+    branch: main
+    autoDeployTrigger: checksPass
     plan: free
     numInstances: 1
     buildCommand: python -m pip install -r requirements.txt
