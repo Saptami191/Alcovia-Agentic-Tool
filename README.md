@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/Saptami191/Alcovia-Agentic-Tool/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Saptami191/Alcovia-Agentic-Tool/actions/workflows/ci.yml)
 
-Eight FastAPI tools let teens, parents and coaches read records, move sessions, request help and leave feedback. Hosted demo pending.
+Eight FastAPI tools let teens, parents and coaches read records, move sessions, request help and leave feedback. [Try the live Swagger UI](https://alcovia-agentic-tool.onrender.com/docs).
 
 ## Run locally
 
@@ -37,4 +37,6 @@ python -m pip_audit --strict --local
 
 ## Shared synthetic demo
 
-Run `python scripts/smoke.py https://YOUR-HOST` for read-only checks. Caller identity is trusted. Use fictional text only. Actions send nothing externally. One worker replays `actions_log.jsonl` if storage survives restart. Retries can duplicate actions. `POST /reset` clears shared state for everyone.
+Render’s free tier sleeps when idle, so the first request may be slow. Run `python scripts/smoke.py https://alcovia-agentic-tool.onrender.com` for read-only checks.
+
+Caller identity is trusted. Use fictional text only. Actions send nothing externally. Everyone shares bookings and actions. Retries can duplicate actions. `POST /reset` clears changes for everyone. One worker replays `actions_log.jsonl` when available, but Render’s ephemeral storage can lose changes on restart or redeploy.
