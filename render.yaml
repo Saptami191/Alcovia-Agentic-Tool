@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: alcovia-agentic-tool
+    runtime: python
+    plan: free
+    numInstances: 1
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.7"

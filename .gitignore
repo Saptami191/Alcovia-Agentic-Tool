@@ -1,0 +1,13 @@
+.venv/
+.venv-*/
+PHASE1_AUDIT.md
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env*
+actions_log.jsonl*
+.coverage*
+htmlcov/
+coverage.xml
