@@ -30,7 +30,7 @@ platformdirs==4.16.0
 pluggy==1.7.0
 py-serializable==2.2.0
 pydantic_core==2.50.5
-Pygments==2.21.0
+Pygments==2.21.1
 pyparsing==3.3.4
 PyYAML==6.0.5
 referencing==0.37.0
