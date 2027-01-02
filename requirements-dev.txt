@@ -1,6 +1,6 @@
 -r requirements.txt
 pytest==9.2.0
-httpx==0.28.1
+httpx==0.29.0
 coverage==7.18.0
 bandit==1.9.4
 detect-secrets==1.5.0
